@@ -1,3 +1,24 @@
+local vault = vim.fn.has("macunix") == 1 and "~/Documents/obsidian-vault" or "/mnt/D/Dev/obsidian"
+
+-- once per day: on first vault buffer, commit everything if nothing was committed since midnight
+vim.api.nvim_create_autocmd("BufEnter", {
+  pattern = vim.fn.expand(vault) .. "/*",
+  once = true,
+  callback = function()
+    vim.system({
+      "sh",
+      "-c",
+      '[ -z "$(git log -1 --since=midnight --format=%h)" ] && git add -A && git commit -qm "auto: $(date +%F)"',
+    }, { cwd = vim.fn.expand(vault) }, function(r)
+      if r.code == 0 then
+        vim.schedule(function()
+          vim.notify("Obsidian vault: daily auto-commit done")
+        end)
+      end
+    end)
+  end,
+})
+
 return {
   {
     "MeanderingProgrammer/render-markdown.nvim",
@@ -55,7 +76,7 @@ return {
       workspaces = {
         {
           name = "work",
-          path = vim.fn.has("macunix") == 1 and "~/Documents/obsidian-vault" or "/mnt/D/Dev/obsidian",
+          path = vault,
         },
       },
       -- render-markdown handles rendering
